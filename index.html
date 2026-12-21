@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <title>แจ้งเหตุสาธารณภัย | เทศบาลตำบลวังยาง</title>
+  <script>
+    // Google Apps Script strips <meta viewport> — inject it via JS instead
+    (function() {
+      var mv = document.querySelector('meta[name="viewport"]');
+      if (!mv) {
+        mv = document.createElement('meta');
+        mv.name = 'viewport';
+        document.head.appendChild(mv);
+      }
+      mv.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0';
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; min-height: 100vh;
+      font-family: 'Sarabun', 'Noto Sans Thai', sans-serif;
+      background: #f0f4f8;
+    }
+    body { padding: 0; }
+    .container {
+      max-width: 600px; margin: 0 auto;
+      background: linear-gradient(160deg, #1a237e 0%, #0d47a1 40%, #01579b 100%);
+      min-height: 100vh; padding: 20px 16px 32px;
+    }
+    .header { text-align: center; color: white; margin-bottom: 16px; padding-top: 8px; }
+    .header h1 { font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+    .header p  { font-size: 0.88rem; opacity: 0.85; margin-top: 4px; }
+    .card {
+      background: white; border-radius: 16px; padding: 20px 16px;
+      margin-bottom: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    }
+    .section-title {
+      font-size: 1.05rem; font-weight: 700; color: #1a237e;
+      border-left: 4px solid #1565c0; padding-left: 10px; margin-bottom: 18px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.88rem; font-weight: 600; color: #37474f; }
+    label .req { color: #e53935; margin-left: 2px; }
+    input[type="date"], input[type="time"], input[type="text"], select, textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #cfd8dc;
+      border-radius: 8px; font-size: 0.95rem; font-family: inherit;
+      color: #263238; transition: border-color 0.2s, box-shadow 0.2s; background: #f8fafc;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: #1565c0;
+      box-shadow: 0 0 0 3px rgba(21,101,192,0.12); background: white;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    select { cursor: pointer; }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .time-picker { display: flex; align-items: center; gap: 4px; }
+    .time-picker select { flex: 1; padding: 10px 6px; text-align: center; }
+    .time-sep { font-weight: 700; font-size: 1.1rem; color: #546e7a; }
+    .sub-label { font-size: 0.8rem; color: #78909c; margin-top: 2px; }
+    .preview-box {
+      background: #1b1b2f; color: #e0e0e0; border-radius: 12px;
+      padding: 20px 22px; font-size: 0.93rem; line-height: 1.8;
+      white-space: pre-wrap; word-break: break-word;
+      font-family: 'Courier New', Courier, monospace;
+      max-height: 460px; overflow-y: auto;
+    }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .btn {
+      flex: 1; min-width: 130px; padding: 12px 18px; border: none;
+      border-radius: 10px; font-size: 0.95rem; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+    .btn:active { transform: translateY(0); }
+    .btn-copy     { background: #546e7a; color: white; }
+    .btn-line     { background: #06C755; color: white; }
+    .btn-telegram { background: #2CA5E0; color: white; }
+    .btn-clear    { background: #ef5350; color: white; }
+    .btn-close    { background: #37474f; color: white; flex: 0; min-width: 90px; }
+    .btn-generate {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      color: white; border: none; border-radius: 10px;
+      font-size: 1.05rem; font-weight: 700; font-family: inherit;
+      cursor: pointer; margin-top: 20px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(21,101,192,0.4); }
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; color: white;
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3); opacity: 0; transform: translateY(20px);
+      transition: opacity 0.3s, transform 0.3s; z-index: 1000; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .config-toggle {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      color: #546e7a; font-size: 0.88rem; font-weight: 600;
+      margin-bottom: 10px; user-select: none;
+    }
+    .config-toggle:hover { color: #1565c0; }
+    .config-body { display: none; }
+    .config-body.open { display: block; }
+    @media (max-width: 540px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .time-row  { grid-template-columns: 1fr 1fr; }
+      .btn { min-width: 100px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>🚨 ระบบรายงานสาธารณภัย</h1>
+    <p>เทศบาลตำบลวังยาง — ฝ่ายป้องกันและบรรเทาสาธารณภัย</p>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="section-title">📋 ข้อมูลเหตุการณ์</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>📅 วันที่เกิดเหตุ <span class="req">*</span></label>
+        <input type="date" id="incidentDate" />
+      </div>
+
+      <div class="form-group">
+        <label>⚠️ ประเภทเหตุการณ์ <span class="req">*</span></label>
+        <select id="incidentType" onchange="onTypeChange()">
+          <option value="">— เลือกประเภทเหตุ —</option>
+          <option value="🔥 อัคคีภัย">🔥 อัคคีภัย</option>
+          <option value="🌪️ วาตภัย">🌪️ วาตภัย</option>
+          <option value="🌊 อุทกภัย">🌊 อุทกภัย</option>
+          <option value="🚗 อุบัติเหตุ">🚗 อุบัติเหตุ</option>
+          <option value="🐍 จับสัตว์เลื้อยคลาน">🐍 จับสัตว์เลื้อยคลาน</option>
+          <option value="other">✏️ อื่นๆ (ระบุเอง)</option>
+        </select>
+      </div>
+
+      <div class="form-group full" id="otherTypeGroup" style="display:none">
+        <label>✏️ ระบุประเภทเหตุ <span class="req">*</span></label>
+        <input type="text" id="otherType" placeholder="เช่น ต้นไม้ล้มทับสายไฟ" />
+      </div>
+
+      <div class="form-group">
+        <label>🏘️ หมู่ที่ <span class="req">*</span></label>
+        <select id="villageNo">
+          <option value="">— เลือกหมู่ที่ —</option>
+          <option value="1">หมู่ที่ 1</option>
+          <option value="2">หมู่ที่ 2</option>
+          <option value="3">หมู่ที่ 3</option>
+          <option value="4">หมู่ที่ 4</option>
+          <option value="5">หมู่ที่ 5</option>
+          <option value="6">หมู่ที่ 6</option>
+          <option value="7">หมู่ที่ 7</option>
+          <option value="8">หมู่ที่ 8</option>
+          <option value="9">หมู่ที่ 9</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>📍 สถานที่เกิดเหตุ <span class="req">*</span></label>
+        <input type="text" id="location" placeholder="เช่น บริเวณข้างทางหลวง ด้านหลังบริษัท ทีเจซี" />
+      </div>
+
+      <div class="form-group full">
+        <label>⏰ ข้อมูลเวลา</label>
+        <div class="time-row">
+          <div>
+            <div class="time-picker">
+              <select id="timeReceivedH"><option value="">ชม.</option></select>
+              <span class="time-sep">:</span>
+              <select id="timeReceivedM"><option value="">นาที</option></select>
+            </div>
+            <div class="sub-label">🕐 รับแจ้งเหตุ</div>
+          </div>
+          <div>
+            <div class="time-picker">
+              <select id="timeExtinguishedH"><option value="">ชม.</option></select>
+              <span class="time-sep">:</span>
+              <select id="timeExtinguishedM"><option value="">นาที</option></select>
+            </div>
+            <div class="sub-label">✅ ควบคุมได้ / เสร็จสิ้น</div>
+          </div>
+          <div>
+            <div class="time-picker">
+              <select id="timeWithdrawH"><option value="">ชม.</option></select>
+              <span class="time-sep">:</span>
+              <select id="timeWithdrawM"><option value="">นาที</option></select>
+            </div>
+            <div class="sub-label">🚒 ถอนกำลัง</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>📝 รายละเอียดเหตุการณ์ <span class="req">*</span></label>
+        <textarea id="detail" rows="3" placeholder="อธิบายสถานการณ์โดยย่อ เช่น เกิดเพลิงไหม้บริเวณหญ้าข้างทาง..."></textarea>
+      </div>
+
+      <div class="form-group full">
+        <label>🏁 ผลการปฏิบัติงาน</label>
+        <textarea id="result" rows="2" placeholder="เช่น ควบคุมเพลิงได้แล้ว ไม่มีผู้บาดเจ็บ ทรัพย์สินไม่เสียหาย"></textarea>
+      </div>
+
+      <div class="form-group full">
+        <label>👤 ผู้มอบหมาย / ผู้อำนวยการเหตุ</label>
+        <input type="text" id="commander" value="นายพิชิต รุ่งเรืองด้วยบุญ นายกเทศมนตรีตำบลวังยาง" />
+      </div>
+
+    </div>
+    <button class="btn-generate" onclick="generateMessage()">⚡ สร้างข้อความรายงาน</button>
+  </div>
+
+  <!-- Preview -->
+  <div class="card">
+    <div class="section-title">👁️ ตัวอย่างข้อความ</div>
+    <div class="preview-box" id="previewBox">กรอกข้อมูลด้านบน แล้วกด "สร้างข้อความรายงาน"</div>
+    <div class="btn-row">
+      <button class="btn btn-copy"  onclick="copyMessage()">📋 คัดลอก</button>
+      <button class="btn btn-clear" onclick="clearForm()">🗑️ ล้างข้อมูล</button>
+      <button class="btn btn-close" onclick="closeApp()">✕ ปิด</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <div class="config-toggle" onclick="toggleConfig()">
+      ⚙️ ตั้งค่า Line / Telegram Bot &nbsp;<span id="configArrow">▼</span>
+    </div>
+    <div class="config-body" id="configBody">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>📗 LINE Notify Token</label>
+          <input type="text" id="lineToken" placeholder="LINE Notify Token ของกลุ่ม" />
+          <div class="sub-label">รับ Token ได้ที่ <a href="https://notify-bot.line.me/th/" target="_blank" style="color:#1565c0">notify-bot.line.me</a> → My page → Generate token</div>
+        </div>
+        <div class="form-group">
+          <label>✈️ Telegram Bot Token</label>
+          <input type="text" id="telegramToken" placeholder="xxxxxx:AAAAAAAA..." />
+          <div class="sub-label">สร้าง Bot ผ่าน @BotFather บน Telegram</div>
+        </div>
+        <div class="form-group">
+          <label>✈️ Telegram Chat ID</label>
+          <input type="text" id="telegramChatId" placeholder="-100xxxxxxxxxx" />
+          <div class="sub-label">ใช้ @getidsbot หรือ @userinfobot เพื่อดู Chat ID กลุ่ม</div>
+        </div>
+        <div class="form-group full" style="margin-top:4px">
+          <button class="btn btn-copy" onclick="saveConfig()" style="max-width:200px">💾 บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast" style="background:#1b5e20"></div>
+
+<script>
+  window.addEventListener('DOMContentLoaded', function() {
+    var today = new Date();
+    document.getElementById('incidentDate').value = today.toISOString().split('T')[0];
+    loadConfig();
+    populateTimeDropdowns();
+  });
+
+  function populateTimeDropdowns() {
+    var hourIds = ['timeReceivedH','timeExtinguishedH','timeWithdrawH'];
+    var minIds  = ['timeReceivedM','timeExtinguishedM','timeWithdrawM'];
+    hourIds.forEach(function(id) {
+      var sel = document.getElementById(id);
+      for (var h = 0; h < 24; h++) {
+        var opt = document.createElement('option');
+        opt.value = h < 10 ? '0'+h : ''+h;
+        opt.textContent = (h < 10 ? '0'+h : ''+h) + ' น.';
+        sel.appendChild(opt);
+      }
+    });
+    minIds.forEach(function(id) {
+      var sel = document.getElementById(id);
+      for (var m = 0; m < 60; m++) {
+        var opt = document.createElement('option');
+        opt.value = m < 10 ? '0'+m : ''+m;
+        opt.textContent = m < 10 ? '0'+m : ''+m;
+        sel.appendChild(opt);
+      }
+    });
+  }
+
+  function getTime(prefix) {
+    var h = document.getElementById(prefix + 'H').value;
+    var m = document.getElementById(prefix + 'M').value;
+    if (!h || !m) return '';
+    return h + ':' + m;
+  }
+
+  function onTypeChange() {
+    var v = document.getElementById('incidentType').value;
+    document.getElementById('otherTypeGroup').style.display = (v === 'other') ? 'block' : 'none';
+  }
+
+  function getIncidentType() {
+    var sel = document.getElementById('incidentType').value;
+    if (sel === 'other') return document.getElementById('otherType').value.trim();
+    return sel;
+  }
+
+  function formatThaiDate(dateStr) {
+    if (!dateStr) return '';
+    var parts = dateStr.split('-');
+    var y = parts[0], m = parseInt(parts[1]), d = parseInt(parts[2]);
+    var months = ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+                  'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+    return d + ' ' + months[m] + ' ' + y;
+  }
+
+  function formatTime(t) {
+    return t ? t + ' น.' : '';
+  }
+
+  function generateMessage() {
+    var date      = document.getElementById('incidentDate').value;
+    var type      = getIncidentType();
+    var village   = document.getElementById('villageNo').value;
+    var location  = document.getElementById('location').value.trim();
+    var detail    = document.getElementById('detail').value.trim();
+    var result    = document.getElementById('result').value.trim();
+    var commander = document.getElementById('commander').value.trim();
+    var tRec      = getTime('timeReceived');
+    var tDone     = getTime('timeExtinguished');
+    var tWith     = getTime('timeWithdraw');
+
+    var fullLocation = location + (village ? ' หมู่ที่ ' + village : '');
+
+    if (!type || !location || !detail) {
+      showToast('⚠️ กรุณากรอก: ประเภทเหตุ, สถานที่, และรายละเอียด', '#c62828');
+      return;
+    }
+
+    var msg = '';
+    msg += '🗓️ วันที่ ' + formatThaiDate(date) + '\n';
+    msg += '\n';
+    msg += '🚨 ฝ่ายป้องกันและบรรเทาสาธารณภัย\n';
+    msg += 'เทศบาลตำบลวังยาง\n';
+    msg += '\n';
+    msg += '━━━━━━━━━━━━━━━━━━\n';
+    msg += '⚠️ ประเภทเหตุ : ' + type + '\n';
+    msg += '📍 สถานที่      : ' + fullLocation + '\n';
+    if (tRec)  msg += '⏰ รับแจ้งเหตุ  : เวลา ' + formatTime(tRec) + '\n';
+    msg += '━━━━━━━━━━━━━━━━━━\n';
+    msg += '\n';
+    msg += '📋 รายละเอียด\n';
+    msg += detail + '\n';
+
+    if (commander) {
+      msg += '\n';
+      msg += '✅ การดำเนินการ\n';
+      msg += commander + ' ได้มอบหมายให้ฝ่ายป้องกันฯ นำกำลังออกระงับเหตุโดยทันที\n';
+    }
+
+    if (tDone || tWith || result) {
+      msg += '\n';
+      msg += '🏁 ผลการปฏิบัติงาน\n';
+      if (result) msg += '• ' + result + '\n';
+      if (tDone)  msg += '• ควบคุมสถานการณ์ได้ : เวลา ' + formatTime(tDone) + '\n';
+      if (tWith)  msg += '• ถอนกำลังกลับ : เวลา ' + formatTime(tWith) + '\n';
+    }
+
+    msg += '\n';
+    msg += '━━━━━━━━━━━━━━━━━━\n';
+    msg += '📢 แจ้งเหตุฉุกเฉิน ได้ที่\n';
+    msg += '📱 แอปพลิเคชัน SOS วังยาง\n';
+    msg += '📱 วังยาง E-Service\n';
+    msg += '👨‍💼 เจ้าหน้าที่เทศบาล / ผู้ใหญ่บ้าน / สมาชิกสภาเทศบาล / ผู้นำชุมชน\n';
+    msg += '📞 โทร. 035-528351 ต่อ 117\n';
+    msg += '\n';
+    msg += '⚡ เพื่อการระงับเหตุที่รวดเร็วและมีประสิทธิภาพ';
+
+    document.getElementById('previewBox').textContent = msg;
+    window._generatedMsg = msg;
+    showToast('✅ สร้างข้อความสำเร็จ');
+  }
+
+  function copyMessage() {
+    if (!window._generatedMsg) { showToast('⚠️ ยังไม่มีข้อความ กรุณากดสร้างก่อน', '#c62828'); return; }
+    navigator.clipboard.writeText(window._generatedMsg).then(function() {
+      showToast('📋 คัดลอกแล้ว!');
+    });
+  }
+
+  async function sendLine() {
+    var msg   = window._generatedMsg;
+    var token = document.getElementById('lineToken').value.trim();
+    if (!msg)   { showToast('⚠️ ยังไม่มีข้อความ กรุณากดสร้างก่อน', '#c62828'); return; }
+    if (!token) { showToast('⚠️ กรุณาใส่ LINE Notify Token ในส่วนตั้งค่า', '#c62828'); return; }
+    try {
+      var res = await fetch('https://notify-api.line.me/api/notify', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'message=' + encodeURIComponent('\n' + msg)
+      });
+      if (res.ok) {
+        showToast('💬 ส่ง LINE สำเร็จ!', '#1b5e20');
+      } else {
+        var j = await res.json();
+        showToast('❌ LINE Error: ' + (j.message || res.status), '#c62828');
+      }
+    } catch(e) { showToast('❌ ไม่สามารถส่ง LINE ได้: ' + e.message, '#c62828'); }
+  }
+
+  async function sendTelegram() {
+    var msg    = window._generatedMsg;
+    var token  = document.getElementById('telegramToken').value.trim();
+    var chatId = document.getElementById('telegramChatId').value.trim();
+    if (!msg)             { showToast('⚠️ ยังไม่มีข้อความ กรุณากดสร้างก่อน', '#c62828'); return; }
+    if (!token || !chatId){ showToast('⚠️ กรุณาใส่ Telegram Token และ Chat ID ในส่วนตั้งค่า', '#c62828'); return; }
+    try {
+      var res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: msg })
+      });
+      var j = await res.json();
+      if (j.ok) { showToast('✈️ ส่ง Telegram สำเร็จ!', '#0d47a1'); }
+      else { showToast('❌ Telegram: ' + j.description, '#c62828'); }
+    } catch(e) { showToast('❌ ไม่สามารถส่ง Telegram ได้: ' + e.message, '#c62828'); }
+  }
+
+  function toggleConfig() {
+    var body = document.getElementById('configBody');
+    var arrow = document.getElementById('configArrow');
+    var open = body.classList.toggle('open');
+    arrow.textContent = open ? '▲' : '▼';
+  }
+
+  function saveConfig() {
+    localStorage.setItem('wangyang_line_token', document.getElementById('lineToken').value.trim());
+    localStorage.setItem('wangyang_tg_token',   document.getElementById('telegramToken').value.trim());
+    localStorage.setItem('wangyang_tg_chatid',  document.getElementById('telegramChatId').value.trim());
+    showToast('💾 บันทึกการตั้งค่าแล้ว');
+  }
+
+  function loadConfig() {
+    document.getElementById('lineToken').value      = localStorage.getItem('wangyang_line_token') || '';
+    document.getElementById('telegramToken').value  = localStorage.getItem('wangyang_tg_token')   || '';
+    document.getElementById('telegramChatId').value = localStorage.getItem('wangyang_tg_chatid')  || '';
+  }
+
+  function clearForm() {
+    ['incidentDate','incidentType','otherType','villageNo','location','detail','result',
+     'timeReceivedH','timeReceivedM','timeExtinguishedH','timeExtinguishedM',
+     'timeWithdrawH','timeWithdrawM'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    document.getElementById('commander').value = 'นายพิชิต รุ่งเรืองด้วยบุญ นายกเทศมนตรีตำบลวังยาง';
+    document.getElementById('otherTypeGroup').style.display = 'none';
+    document.getElementById('previewBox').textContent = 'กรอกข้อมูลด้านบน แล้วกด "สร้างข้อความรายงาน"';
+    window._generatedMsg = '';
+    var today = new Date();
+    document.getElementById('incidentDate').value = today.toISOString().split('T')[0];
+    showToast('🗑️ ล้างข้อมูลแล้ว', '#546e7a');
+  }
+
+  function closeApp() {
+    window.close();
+    // fallback สำหรับบางเบราว์เซอร์ที่บล็อก window.close()
+    setTimeout(function() {
+      document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:white;font-family:sans-serif;gap:16px"><div style="font-size:3rem">✅</div><div style="font-size:1.2rem;font-weight:700">เสร็จสิ้นการบันทึก</div><div style="opacity:0.75;font-size:0.95rem">สามารถปิดหน้าต่างนี้ได้เลย</div></div>';
+    }, 300);
+  }
+  function showToast(msg, bg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = bg || '#1b5e20';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3000);
+  }
+</script>
+</body>
+</html>
